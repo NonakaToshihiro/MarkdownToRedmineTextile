@@ -4,18 +4,57 @@
         {
             "label": "Convert to Redmine Textile",
             "type": "shell",
+            "command": "bash",
+            "args": [
+                {
+                    "value": "${workspaceFolder}/convert-to-redmine.sh",
+                    "quoting": "strong"
+                },
+                {
+                    "value": "${file}",
+                    "quoting": "strong"
+                }
+            ],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Convert to Redmine Textile (PowerShell)",
+            "type": "shell",
             "command": "pwsh",
             "args": [
                 "-NoProfile",
                 "-ExecutionPolicy",
                 "Bypass",
                 "-File",
-                "${workspaceFolder}/convert-to-redmine.ps1",
-                "${file}"
+                {
+                    "value": "${workspaceFolder}/convert-to-redmine.ps1",
+                    "quoting": "strong"
+                },
+                {
+                    "value": "${file}",
+                    "quoting": "strong"
+                }
             ],
-            "group": {
-                "kind": "build",
-                "isDefault": true
+            "windows": {
+                "command": "pwsh",
+                "args": [
+                    "-NoProfile",
+                    "-ExecutionPolicy",
+                    "Bypass",
+                    "-File",
+                    {
+                        "value": "${workspaceFolder}/convert-to-redmine.ps1",
+                        "quoting": "strong"
+                    },
+                    {
+                        "value": "${file}",
+                        "quoting": "strong"
+                    }
+                ]
             },
             "problemMatcher": []
         }
