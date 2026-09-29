@@ -57,6 +57,18 @@
                 ]
             },
             "problemMatcher": []
+        },
+        {
+            "label": "Test Redmine Textile conversion",
+            "type": "shell",
+            "command": "bash",
+            "args": [
+                {
+                    "value": "${workspaceFolder}/tests/test-conversion.sh",
+                    "quoting": "strong"
+                }
+            ],
+            "problemMatcher": []
         }
     ]
 }
