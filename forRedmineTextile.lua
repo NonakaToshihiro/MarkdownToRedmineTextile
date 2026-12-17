@@ -1,20 +1,21 @@
 -- forRedmineTextile.lua
 
 -- 1. インライン要素（太字、リンク、コード等）を文字列に変換
-local function render_inlines(inlines)
+local function render_inlines(inlines, preserve_line_breaks)
   local res = ""
   for _, el in ipairs(inlines) do
     if el.t == "Str" then res = res .. el.text
     elseif el.t == "Space" then res = res .. " "
     elseif el.t == "SoftBreak" then res = res .. " "
+    elseif el.t == "LineBreak" and preserve_line_breaks then res = res .. "\n"
     -- 装飾の前後にスペースを強制挿入
-    elseif el.t == "Strong" then res = res .. " *" .. render_inlines(el.content) .. "* "
-    elseif el.t == "Emph" then res = res .. " _" .. render_inlines(el.content) .. "_ "
-    elseif el.t == "Strikeout" then res = res .. " -" .. render_inlines(el.content) .. "- "
+    elseif el.t == "Strong" then res = res .. " *" .. render_inlines(el.content, preserve_line_breaks) .. "* "
+    elseif el.t == "Emph" then res = res .. " _" .. render_inlines(el.content, preserve_line_breaks) .. "_ "
+    elseif el.t == "Strikeout" then res = res .. " -" .. render_inlines(el.content, preserve_line_breaks) .. "- "
     -- インラインコード (@code@)
     elseif el.t == "Code" then res = res .. " @" .. el.text .. "@ "
     -- リンク ("text":url)
-    elseif el.t == "Link" then res = res .. ' "' .. render_inlines(el.content) .. '":' .. el.target
+    elseif el.t == "Link" then res = res .. ' "' .. render_inlines(el.content, preserve_line_breaks) .. '":' .. el.target
     -- HTML <br> をそのまま保持（テーブルセル内の改行など）
     elseif el.t == "RawInline" then
       if el.format == "html" and el.text:match("<br") then res = res .. "<br>" end
@@ -24,10 +25,12 @@ local function render_inlines(inlines)
   return res:gsub(" +", " "):gsub("^ +", ""):gsub(" +$", "")
 end
 
--- 2. ブロック要素（段落、ヘッダー、コードブロック）を文字列に変換
-local function render_block(block)
+local list_to_textile
+
+-- 2. ブロック要素（段落、ヘッダー、コードブロック、引用など）を文字列に変換
+local function render_block(block, quote_prefix)
   if block.t == "Para" or block.t == "Plain" then
-    return render_inlines(block.content)
+    return render_inlines(block.content, quote_prefix ~= nil)
   elseif block.t == "Header" then
     return "h" .. block.level .. ". " .. render_inlines(block.content)
   elseif block.t == "CodeBlock" then
@@ -36,6 +39,33 @@ local function render_block(block)
     return '<pre><code' .. attr .. '>' .. block.text .. '</code></pre>'
   elseif block.t == "HorizontalRule" then
     return "---"
+  elseif block.t == "BlockQuote" then
+    local prefix = (quote_prefix or "") .. ">"
+    local first = block.content[1]
+    if not quote_prefix and #block.content == 1 and (first.t == "Para" or first.t == "Plain") then
+      return "bq. " .. render_block(first, prefix)
+    end
+
+    -- 複数ブロックや入れ子の引用には Redmine の > 記法を使う
+    local parts = {}
+    for _, child in ipairs(block.content) do
+      local text
+      if child.t == "BulletList" or child.t == "OrderedList" then
+        text = list_to_textile(child, "")
+      else
+        text = render_block(child, prefix)
+      end
+      if text ~= "" then
+        if child.t == "CodeBlock" then
+          -- Redmine は引用を解釈する前に <pre> の中身を取り出す
+          text = prefix .. " " .. text
+        elseif child.t ~= "BlockQuote" then
+          text = prefix .. " " .. text:gsub("\n", "\n" .. prefix .. " ")
+        end
+        parts[#parts + 1] = text
+      end
+    end
+    return table.concat(parts, "\n" .. prefix .. "\n")
   elseif block.t == "Table" then
     -- Pandoc AST にはセパレーター行（| --- | --- |）が含まれないため、
     -- そのまま行を出力するだけで自然に除外される
@@ -118,7 +148,7 @@ local function render_block(block)
 end
 
 -- 3. リストを再帰的に Textile 文字列へ変換（ネスト対応）
-local function list_to_textile(el, prefix)
+function list_to_textile(el, prefix)
   local result = {}
   local marker = (el.t == "OrderedList") and "#" or "*"
   local my_prefix = prefix .. marker

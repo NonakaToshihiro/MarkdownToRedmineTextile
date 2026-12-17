@@ -49,6 +49,8 @@
 
 1. Bash タスクでは Bash と Pandoc を利用できる必要があります。Windows では Git for Windows に含まれる Git Bash を利用できます。
 
+Markdown の 1 段落の引用（`>`）は `bq.` に変換されます。複数の段落や入れ子を含む引用などには、Redmine の Textile が対応する `>` 記法を使います。
+
 ## テスト
 
 Pandoc がインストールされた状態で、次のコマンドまたは VS Code の `Test Redmine Textile conversion` タスクを実行します。
